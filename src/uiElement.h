@@ -22,6 +22,7 @@ void drawScreen_1(void) {
     tft.drawString(string_song_from_playlist, 7, 96);
     // rect 6
     tft.drawRect(5, 94, 117, 12, 0xFFFF);
+    //renderer.drawItemsCustom(SongMenu, 5, 94, 3, 16);
     // string 2
     tft.setTextColor(0xFFFF);
     tft.drawString(string_current_song, 4, 23);

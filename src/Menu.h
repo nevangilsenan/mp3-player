@@ -13,6 +13,7 @@ public:
 
     void moveUp();
     void moveDown();
+    void reset();
 
     int getSelectedIndex() const;
     int getSelectedID() const;

@@ -26,6 +26,11 @@ void Menu::moveUp() {
     }
 }
 
+void Menu::reset() {
+    selectedIndex = 0;
+    scrollOffset = 0;
+}
+
 int Menu::getSelectedIndex() const {
     return selectedIndex;
 }
