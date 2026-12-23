@@ -2,11 +2,11 @@
 
 
 TO DO!!
-- ADD STATE LOGIC TO MENU BUTTON
-    MENU PRESSED MENU OPENS OK PRESSED SUB MENU OPENS MENNU PRESSED GOES BACK IN MENUS UNTIL EXITS MAIN MENU
-  
-
-
+  - Add bluetooth connectivity and remember previous bluetooth devices
+  - Add sd card reading
+  - Add settings reading from sd card
+  - Add music reading from sd card  
+  - 
 
 */
 
@@ -16,12 +16,15 @@ TO DO!!
 #include <SD.h>
 #include <BluetoothA2DPSource.h>
 #include <math.h>
-#include "Menu.h"
-#include "MenuRenderer.h"
+#include "ui/Menu.h"
+#include "ui/MenuRenderer.h"
+#include "bluetooth/bluetoothShi.h"
 
 //#define TFT_CS 5    // D5 chip select pin
 //#define TFT_RST 4   // D4 reset pin
 //#define TFT_DC 2    // D2 data/command pin
+
+// SD cs pin 14
 
 // making tft object here so ui can use the object
 TFT_eSPI tft = TFT_eSPI();
@@ -58,10 +61,11 @@ MenuItem songItems[] = {
 Menu MainMenu("Main Menu", mainItems, 3);
 Menu BlueMenu("Bluetooth", blueItems, 3);
 Menu PlaylistMenu("Playlist", playlistItems, 2);
+Menu SongMenu("Songs", songItems, 4);
 
 MenuRenderer renderer(tft);
 
-#include "uiElement.h"
+#include "ui/uiElement.h"
 #include "SD_shi.h"
 
 
@@ -125,6 +129,23 @@ void IRAM_ATTR isrPlay() {handlePress(BTN_PLAY);}
 void IRAM_ATTR isrNext() {handlePress(BTN_NEXT);}
 void IRAM_ATTR isrMenu() {handlePress(BTN_MENU);}
 
+volatile bool btStateChanged = false;
+
+void onBtState(esp_a2d_connection_state_t state, void* obj){
+  btStateChanged = true;
+}
+
+void btConnect() {
+  if(a2dp_source.is_connected()) return;
+  a2dp_source.set_auto_reconnect(true);
+  a2dp_source.reconnect();
+}
+
+void btDisconnect() {
+  if(!a2dp_source.is_connected()) return;
+  a2dp_source.disconnect();
+}
+
 int32_t get_data_frames(Frame *frame, int32_t frame_count) {
   // generate your sound data 
   // return the effective length in bytes
@@ -155,15 +176,16 @@ void setup() {
   attachInterrupt(btnPins[BTN_MENU], isrMenu, FALLING);
 
   // a2dp shittiä
+  a2dp_source.set_on_connection_state_changed(onBtState);
+  a2dp_source.set_auto_reconnect(true);
   a2dp_source.set_data_callback_in_frames(get_data_frames);
   a2dp_source.set_volume(50);
-
-  //a2dp_source.start("JBL TUNE710BT");
+  a2dp_source.start("JBL TUNE710BT");
   
   tft.begin();
   tft.setRotation(0);
   tft.fillScreen(TFT_BLACK);
-  //renderer.draw(MainMenu);
+
   drawScreen_init();
   delay(2000);
   drawScreen_1();
@@ -180,13 +202,15 @@ void onSelect(int id) {
     break;
   case 2:
     break;
-  // what happens inside bluetooth sub menu
 
+  // what happens inside bluetooth sub menu
   case 10:
+    btConnect();
     break;
   case 11:
     break;
   case 12:
+    btDisconnect();
     break;
   
   //playlist menu
@@ -263,5 +287,11 @@ void handleInput() {
 
 void loop() {
 
-  handleInput();
+  handleInput(); // handles logic based on inputs
+
+  if(btStateChanged) {
+    btStateChanged = false;
+    if(screen == SCREEN_PLAYER) drawScreen_1();
+  }
+
 }
