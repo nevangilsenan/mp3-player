@@ -1,0 +1,14 @@
+{
+    "playlists":[
+        {
+            "id": 0,
+            "name": "Playlist_1",
+            "source": "/Media/Playlist_1/Playlist_1.json"
+        },
+        {
+            "id": 1,
+            "name": "Playlist_2",
+            "source": "/Media/Playlist_2/Playlist_2.json"
+        }
+    ]
+}

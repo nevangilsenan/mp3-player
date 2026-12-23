@@ -19,9 +19,9 @@ void drawScreen_1(void) {
     // string 7
     tft.setTextColor(0xFFFF, 0x0000);
     tft.setTextSize(1);
-    tft.drawString(string_song_from_playlist, 7, 96);
+    //tft.drawString(string_song_from_playlist, 7, 96);
     // rect 6
-    tft.drawRect(5, 94, 117, 12, 0xFFFF);
+    tft.drawRect(5, 94, 117, 12 * 4, 0xFFFF);
     renderer.drawItemsCustom(SongMenu, 5, 94, 3, 16);
     // string 2
     tft.setTextColor(0xFFFF);
@@ -43,10 +43,12 @@ void drawScreen_1(void) {
 
 void drawAboutScreen(void) {
     const char* name = settingsDoc["about"]["name"];
+    const char* firmwareVersion = settingsDoc["about"]["firmwareVersion"];
     tft.fillRect(0,0, tft.width(), tft.height(), TFT_BLACK);
     tft.setTextColor(TFT_WHITE);
     tft.setTextSize(2);
     tft.drawString("About", 5, 5);
     tft.setTextSize(1);
-    tft.drawString(name, 5, 5 + 10);
+    tft.drawString(name, 5, 25);
+    tft.drawString(("firmware version: %s", firmwareVersion), 5, 40);
 }

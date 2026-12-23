@@ -1,0 +1,21 @@
+{
+    "songCount":2,
+    "songs":[
+        {
+            "SongID": 0,
+            "source": "/Media/Playlist_1/",
+            "SongName": "",
+            "FileFormat": "mp3",
+            "length": "",
+            "author": ""
+        },
+        {
+            "SongID": 1,
+            "source": "/Media/Playlist_1/",
+            "SongName": "",
+            "FileFormat": "mp3",
+            "length": "",
+            "author": ""
+        }
+    ]
+}

@@ -52,10 +52,10 @@ MenuItem playlistItems[] = {
 
 // songs from playlist
 MenuItem songItems[] = {
-  {"Mgla Age of ecxuse I", 100},
-  {"Mgla Age of ecxuse II", 101},
-  {"Mgla Age of ecxuse III", 102},
-  {"Mgla Age of ecxuse V", 103}
+  {"Age of ecxuse I", 100},
+  {"Age of ecxuse II", 101},
+  {"Age of ecxuse III", 102},
+  {"Age of ecxuse V", 103}
 };
 
 
@@ -66,8 +66,9 @@ Menu SongMenu("Songs", songItems, 4);
 
 MenuRenderer renderer(tft);
 
-#include "ui/uiElement.h"
 #include "SD_shi.h"
+#include "ui/uiElement.h"
+
 
 
 enum Screen : uint8_t {SCREEN_PLAYER, SCREEN_MENU};
@@ -209,6 +210,7 @@ void onSelect(int id) {
     pushMenu(BlueMenu);
     break;
   case 2:
+    drawAboutScreen();
     break;
 
   // what happens inside bluetooth sub menu

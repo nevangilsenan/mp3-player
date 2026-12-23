@@ -1,0 +1,16 @@
+{
+    "bluetooth": {
+        "trustedDevices":[
+            {
+                "id": 0,
+                "name":"JBL TUNE710BT"
+            }
+        ]
+    },
+    "about": {
+        "name":"Audio Pirate",
+        "deviceOwner":"John Doe",
+        "firmwareVersion": "0.5 Beta",
+        "displaySize":"128x160"
+    }
+}
