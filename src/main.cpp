@@ -28,6 +28,7 @@ TO DO!!
 
 // making tft object here so ui can use the object
 TFT_eSPI tft = TFT_eSPI();
+File miFile;
 
 // bluetooth menu items
 MenuItem blueItems[] = {
@@ -175,6 +176,7 @@ void setup() {
   attachInterrupt(btnPins[BTN_NEXT], isrNext, FALLING);
   attachInterrupt(btnPins[BTN_MENU], isrMenu, FALLING);
 
+
   // a2dp shittiä
   a2dp_source.set_on_connection_state_changed(onBtState);
   a2dp_source.set_auto_reconnect(true);
@@ -187,6 +189,12 @@ void setup() {
   tft.fillScreen(TFT_BLACK);
 
   drawScreen_init();
+
+  if(!SD.begin(14)){
+    while(1);
+  }
+
+  loadSettings("/Settings/settings.json");
   delay(2000);
   drawScreen_1();
 }

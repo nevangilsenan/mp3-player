@@ -40,3 +40,13 @@ void drawScreen_1(void) {
     tft.drawRect(4, 57, 121, 13, 0xDEFB);
 
 }
+
+void drawAboutScreen(void) {
+    const char* name = settingsDoc["about"]["name"];
+    tft.fillRect(0,0, tft.width(), tft.height(), TFT_BLACK);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.drawString("About", 5, 5);
+    tft.setTextSize(1);
+    tft.drawString(name, 5, 5 + 10);
+}
