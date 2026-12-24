@@ -18,7 +18,6 @@ TO DO!!
 #include <math.h>
 #include "ui/Menu.h"
 #include "ui/MenuRenderer.h"
-#include "bluetooth/bluetoothShi.h"
 
 //#define TFT_CS 5    // D5 chip select pin
 //#define TFT_RST 4   // D4 reset pin
@@ -171,6 +170,7 @@ int32_t get_data_frames(Frame *frame, int32_t frame_count) {
 void setup() {
   Serial.begin(115200);
 
+  // INTERRUPTS FOR BUTTONS
   for(uint8_t i = 0; i < BTN_COUNT; i++) pinMode(btnPins[i], INPUT_PULLUP);
   attachInterrupt(btnPins[BTN_PREV], isrPrev, FALLING);
   attachInterrupt(btnPins[BTN_PLAY], isrPlay, FALLING);
@@ -185,10 +185,12 @@ void setup() {
   a2dp_source.set_volume(50);
   a2dp_source.start("JBL TUNE710BT");
   
+  // DISPLAY STUFF
   tft.begin();
   tft.setRotation(0);
   tft.fillScreen(TFT_BLACK);
 
+  // DRAW INIT SCREEN WHILE DEVICE IS GETTING ITS STUFF TOGETHER LIKE A RECOVERING NARC
   drawScreen_init();
 
   if(!SD.begin(14)){
@@ -196,6 +198,8 @@ void setup() {
   }
 
   loadSettings("/Settings/settings.json");
+  loadPlaylists("/Media/Playlists.json");
+
   delay(2000);
   drawScreen_1();
 }
@@ -210,6 +214,7 @@ void onSelect(int id) {
     pushMenu(BlueMenu);
     break;
   case 2:
+    closeMenus();
     drawAboutScreen();
     break;
 
