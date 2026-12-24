@@ -1,13 +1,9 @@
 /*
-
-
 TO DO!!
   - Add bluetooth connectivity and remember previous bluetooth devices
   - Add sd card reading
   - Add settings reading from sd card
   - Add music reading from sd card  
-  - 
-
 */
 
 #include <Arduino.h>
@@ -22,7 +18,6 @@ TO DO!!
 //#define TFT_CS 5    // D5 chip select pin
 //#define TFT_RST 4   // D4 reset pin
 //#define TFT_DC 2    // D2 data/command pin
-
 // SD cs pin 14
 
 // making tft object here so ui can use the object
@@ -67,8 +62,6 @@ MenuRenderer renderer(tft);
 
 #include "SD_shi.h"
 #include "ui/uiElement.h"
-
-
 
 enum Screen : uint8_t {SCREEN_PLAYER, SCREEN_MENU};
 Screen screen = SCREEN_PLAYER;

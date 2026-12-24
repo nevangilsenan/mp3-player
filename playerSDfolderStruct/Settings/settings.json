@@ -1,4 +1,5 @@
 {
+    "currentEQProfile":"flat",
     "bluetooth": {
         "trustedDevices":[
             {
