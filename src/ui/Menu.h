@@ -25,6 +25,7 @@ public:
     int getVisibleRow() const;
 
     const char* getTitle() const;
+    void setItems(MenuItem* newItems, int count) {items = newItems; itemCount = count; reset();}
 
 private:
     const char* title;

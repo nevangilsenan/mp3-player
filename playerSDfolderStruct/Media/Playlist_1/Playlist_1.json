@@ -1,9 +1,10 @@
 {
     "songCount":2,
+    "playlist1_source": "/Media/Playlist_1/",
     "songs":[
         {
             "SongID": 0,
-            "source": "/Media/Playlist_1/",
+            "source": "/Media/Playlist_1/SongName1.mp3",
             "SongName": "",
             "FileFormat": "mp3",
             "length": "",
@@ -11,7 +12,7 @@
         },
         {
             "SongID": 1,
-            "source": "/Media/Playlist_1/",
+            "source": "/Media/Playlist_1/SongName2.mp3",
             "SongName": "",
             "FileFormat": "mp3",
             "length": "",

@@ -1,17 +1,22 @@
 /*
 TO DO!!
   - Add bluetooth connectivity and remember previous bluetooth devices
-  - Add sd card reading
+  - Add sd card reading 
   - Add settings reading from sd card
-  - Add music reading from sd card  
+  - Add reading of music files from sd card..
+  - add pause/play next previous..
+  - song search/scrolling to find a song or something like that maybe?
 */
 
 #include <Arduino.h>
+#include <esp_bt.h>
 #include <TFT_eSPI.h>
 #include <SPI.h>
 #include <SD.h>
 #include <BluetoothA2DPSource.h>
-#include <math.h>
+#include <AudioTools.h>
+#include "AudioTools/AudioCodecs/CodecMP3Helix.h"
+#include "AudioTools/Disk/AudioSourceSD.h"
 #include "ui/Menu.h"
 #include "ui/MenuRenderer.h"
 
@@ -19,6 +24,8 @@ TO DO!!
 //#define TFT_RST 4   // D4 reset pin
 //#define TFT_DC 2    // D2 data/command pin
 // SD cs pin 14
+
+int sdCS = 14;
 
 // making tft object here so ui can use the object
 TFT_eSPI tft = TFT_eSPI();
@@ -44,19 +51,20 @@ MenuItem playlistItems[] = {
   {"something else folder", 51}
 };
 
+int currentSong = 0;
+int songCount = 0;
+uint32_t lastAudioMs = 0;
+
 // songs from playlist
-MenuItem songItems[] = {
-  {"Age of ecxuse I", 100},
-  {"Age of ecxuse II", 101},
-  {"Age of ecxuse III", 102},
-  {"Age of ecxuse V", 103}
-};
+const int MAX_SONGS = 50;
+MenuItem songItems[MAX_SONGS];
+Menu SongMenu("Songs", songItems, 0);
 
 
 Menu MainMenu("Main Menu", mainItems, 3);
 Menu BlueMenu("Bluetooth", blueItems, 3);
 Menu PlaylistMenu("Playlist", playlistItems, 2);
-Menu SongMenu("Songs", songItems, 4);
+
 
 MenuRenderer renderer(tft);
 
@@ -102,12 +110,30 @@ volatile uint8_t pendingMask = 0;
 volatile uint32_t lastPressMs[BTN_COUNT] = {0};
 
 // noise gen variables
+uint8_t channels = 2;
 const float sample_rate = 44100.0;
 const float frequency = 440.0;
 const float deltaAngle = 2.0 * PI * frequency / sample_rate;
 
-// a2dp object shi
+// bufferrs
+BufferRTOS<uint8_t> buffer(16*1024, 1, pdMS_TO_TICKS(500), 0);
+QueueStream<uint8_t> queue(buffer);
+
+// sound sstuffff
+AudioSourceSD audioSdSource("/Media/Playlist_1", ".mp3", sdCS);
+MP3DecoderHelix decoder;
+AudioPlayer player(audioSdSource, queue, decoder);
 BluetoothA2DPSource a2dp_source;
+
+volatile uint32_t underruns = 0;
+
+int32_t get_data(Frame *frames, int32_t count){
+  size_t wanted = count * sizeof(Frame);
+  size_t got = queue.readBytes((uint8_t *) frames, wanted);
+  if(got < wanted) underruns++;
+  memset((uint8_t *) frames + got, 0, wanted - got);
+  return count;
+}
 
 volatile uint32_t isrCount[BTN_COUNT] = {0};
 
@@ -160,24 +186,42 @@ int32_t get_data_frames(Frame *frame, int32_t frame_count) {
   return frame_count;
 }
 
-void setup() {
-  Serial.begin(115200);
-
-  // INTERRUPTS FOR BUTTONS
-  for(uint8_t i = 0; i < BTN_COUNT; i++) pinMode(btnPins[i], INPUT_PULLUP);
-  attachInterrupt(btnPins[BTN_PREV], isrPrev, FALLING);
-  attachInterrupt(btnPins[BTN_PLAY], isrPlay, FALLING);
-  attachInterrupt(btnPins[BTN_NEXT], isrNext, FALLING);
-  attachInterrupt(btnPins[BTN_MENU], isrMenu, FALLING);
 
 
-  // a2dp shittiä
-  a2dp_source.set_on_connection_state_changed(onBtState);
-  a2dp_source.set_auto_reconnect(true);
-  a2dp_source.set_data_callback_in_frames(get_data_frames);
-  a2dp_source.set_volume(50);
-  a2dp_source.start("JBL TUNE710BT");
+
+void loadSongMenu() {
+  songCount = 0;
+  for (JsonObject song : playlistDoc["songs"].as<JsonArray>()) {
+    if(songCount >= MAX_SONGS) break;
+    const char* path = song["source"] | "";
+    const char* title = song["SongName"] | "";
+    if(!*title){
+      const char* slash = strchr(path, '/');
+      title = slash ? slash + 1 : path;
+    }
+    songItems[songCount] = {title, 100 + songCount};
+    songCount++;
+  }
+  SongMenu.setItems(songItems, songCount);
+}
+
+void playSong(int i) {
+  if(songCount == 0) return;
+  currentSong = (i + songCount) % songCount;
+  const char* path = playlistDoc["songs"][currentSong]["source"] | "";
+  bool ok = player.setPath(path);
+  lastAudioMs = millis();
+  if(screen == SCREEN_PLAYER) {
+    drawCurrentSong();
+  }
   
+}
+
+
+void setup() {
+  esp_bredr_tx_power_set(ESP_PWR_LVL_N3, ESP_PWR_LVL_N0);
+  Serial.begin(115200);  
+
   // DISPLAY STUFF
   tft.begin();
   tft.setRotation(0);
@@ -186,16 +230,38 @@ void setup() {
   // DRAW INIT SCREEN WHILE DEVICE IS GETTING ITS STUFF TOGETHER LIKE A RECOVERING NARC
   drawScreen_init();
 
-  if(!SD.begin(14)){
+  // INTERRUPTS FOR BUTTONS
+  for(uint8_t i = 0; i < BTN_COUNT; i++) pinMode(btnPins[i], INPUT_PULLUP);
+  attachInterrupt(btnPins[BTN_PREV], isrPrev, FALLING);
+  attachInterrupt(btnPins[BTN_PLAY], isrPlay, FALLING);
+  attachInterrupt(btnPins[BTN_NEXT], isrNext, FALLING);
+  attachInterrupt(btnPins[BTN_MENU], isrMenu, FALLING);
+
+  if(!SD.begin(sdCS)){
     while(1);
   }
-
   loadSettings("/Settings/settings.json");
-  loadPlaylists("/Media/Playlists.json");
+  loadPlaylists("/Media/Playlists.json", playlistsDoc);
+  loadPlaylists(playlistsDoc["playlists"][0]["source"], playlistDoc);
 
+  loadSongMenu();
+
+  queue.begin();
+  player.begin();
+  player.setAutoNext(false);
+
+  // a2dp shittiä
+  a2dp_source.set_on_connection_state_changed(onBtState);
+  a2dp_source.set_auto_reconnect(true);
+  a2dp_source.set_data_callback_in_frames(get_data);
+  a2dp_source.set_volume(50);
+  a2dp_source.start("JBL TUNE710BT");
+  
   delay(2000);
   drawScreen_1();
+  drawCurrentSong();
 }
+
 
 void onSelect(int id) {
   switch (id)
@@ -210,7 +276,10 @@ void onSelect(int id) {
     closeMenus();
     drawAboutScreen();
     break;
-
+  
+  case 3:
+    pushMenu(SongMenu);
+    break;
   // what happens inside bluetooth sub menu
   case 10:
     btConnect();
@@ -229,6 +298,7 @@ void onSelect(int id) {
 
   default:
     if(id >= 100){
+      playSong(id - 100);
       closeMenus();
     }
   }
@@ -250,8 +320,8 @@ void onPress(uint8_t b) {
     switch (b) {
       case BTN_MENU: pushMenu(MainMenu); break;
       case BTN_PLAY: /* TODO pause / resume */ break;
-      case BTN_PREV: /* TODO previous song  */ break;
-      case BTN_NEXT: /* TODO next song      */ break;
+      case BTN_PREV: playSong(currentSong - 1); break;
+      case BTN_NEXT: playSong(currentSong + 1); break;
     }
   }
 }
@@ -294,6 +364,15 @@ void handleInput() {
 }
 
 void loop() {
+  if(a2dp_source.is_connected()) { 
+    if(player.copy() > 0) {
+      lastAudioMs = millis();
+    } else if (millis() - lastAudioMs > 1000) {
+      playSong(currentSong + 1);
+    }
+  } else {
+    lastAudioMs = millis();
+  }
 
   handleInput(); // handles logic based on inputs
 
@@ -302,4 +381,10 @@ void loop() {
     if(screen == SCREEN_PLAYER) drawScreen_1();
   }
 
+  static uint32_t lastReport = 0;
+  if(millis() - lastReport > 1000) {
+    lastReport = millis();
+    Serial.printf("underruns=%u | heap=%u\n" , (unsigned)underruns, (unsigned)ESP.getFreeHeap());
+    underruns = 0;
+  }
 }
